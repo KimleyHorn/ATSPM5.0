@@ -60,7 +60,7 @@ function EditApproach({ approach }: ApproachAdminProps) {
   const addDetectorInStore = useLocationStore((s) => s.addDetector)
   const updateSavedApproaches = useLocationStore((s) => s.updateSavedApproach)
 
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!approach.open)
   const [openHistory, setOpenHistory] = useState(false)
   const [openModal, setOpenModal] = useState(false)
   const [deleteMode, setDeleteMode] = useState(false)
