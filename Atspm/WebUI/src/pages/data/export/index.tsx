@@ -11,12 +11,16 @@ import {
   DataTypeOption,
   DataTypeSelector,
 } from '@/features/data/components/dataTypeSelector'
+import {
+  localDayStartUtc,
+  localizeExportData,
+  signalTimeZone,
+} from '@/features/data/rawExport/localTime'
 import { downloadData, generateFilename } from '@/features/data/utils'
 import SelectLocation from '@/features/locations/components/selectLocation'
 import useMissingDays from '@/hooks/useMissingDays'
 import Authorization from '@/lib/Authorization'
 import { useNotificationStore } from '@/stores/notifications'
-import { dateToTimestamp } from '@/utils/dateTime'
 import DownloadIcon from '@mui/icons-material/Download'
 import { LoadingButton } from '@mui/lab'
 import {
@@ -33,7 +37,6 @@ import {
   add,
   endOfMonth,
   endOfWeek,
-  isValid,
   startOfMonth,
   startOfToday,
   startOfWeek,
@@ -49,11 +52,6 @@ const DEFAULT_DATA_TYPE: DataTypeOption = {
 const EXPORT_FORMATS: ResponseFormat[] = ['csv', 'json']
 
 const REQUIRED_CLAIM = 'Data:View'
-
-const buildRangeParams = (start: Date, end: Date) => ({
-  start: isValid(start) ? dateToTimestamp(start) : '',
-  end: isValid(end) ? dateToTimestamp(end) : '',
-})
 
 const mimeTypeForFormat = (format: ResponseFormat): string => {
   switch (format) {
@@ -73,7 +71,7 @@ const ExportData = () => {
   const isMobileView = useMediaQuery(theme.breakpoints.down('md'))
 
   const [location, setLocation] = useState<Location | null>(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
 
   const [startDateTime, setStartDateTime] = useState(startOfToday())
 
@@ -114,13 +112,20 @@ const ExportData = () => {
 
   const downloadEventLogs = async () => {
     setIsDownloading(true)
-    setError(false)
+    setError('')
 
     const endDateTime = add(startDateTime, { days: 1 })
 
     try {
       const locationId = location?.locationIdentifier || ''
-      const range = buildRangeParams(startDateTime, endDateTime)
+      if (!location) throw new Error('Select a location.')
+      const timeZone = signalTimeZone(location)
+      const startUtc = localDayStartUtc(startDateTime, timeZone)
+      const endUtc = localDayStartUtc(endDateTime, timeZone)
+      const range = {
+        start: startUtc.toISOString().replace('Z', ''),
+        end: endUtc.toISOString().replace('Z', ''),
+      }
 
       const fetchFn =
         selectedDataType.type === 'raw'
@@ -138,14 +143,18 @@ const ExportData = () => {
       )
 
       const mimeType = mimeTypeForFormat(downloadFormat)
-      await downloadData(data, filename, mimeType)
+      await downloadData(
+        localizeExportData(data, timeZone, startUtc, endUtc),
+        filename,
+        mimeType
+      )
       addNotification({
         type: 'success',
         title: 'Download completed.',
       })
     } catch (err) {
       console.error('Error fetching data:', err)
-      setError(true)
+      setError(err instanceof Error ? err.message : 'Unable to export data.')
     } finally {
       setIsDownloading(false)
     }
@@ -188,6 +197,12 @@ const ExportData = () => {
                 onChange={handleDateChange}
                 onMonthChange={handleDateChange}
               />
+              <Box
+                sx={{ mt: 1, typography: 'caption', color: 'text.secondary' }}
+              >
+                The selected date and exported timestamps use the location's
+                local time zone.
+              </Box>
             </Paper>
 
             <Box
@@ -237,7 +252,7 @@ const ExportData = () => {
 
           {error && (
             <Box sx={{ ml: '1rem', mt: '19px', height: '48px' }}>
-              <Alert severity="error">No Data Found</Alert>
+              <Alert severity="error">{error}</Alert>
             </Box>
           )}
         </Box>
