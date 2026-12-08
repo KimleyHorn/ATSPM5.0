@@ -74,6 +74,7 @@ interface ApproachSlice {
   updateSavedApproaches: (updatedApproaches: ConfigApproach[]) => void
   resetApproaches: () => void
   copyApproach: (approach: ConfigApproach) => void
+  copyApproachFromLocation: (approach: Approach) => void
   deleteApproach: (approach: ConfigApproach) => void
   resetStore: () => void
 
@@ -83,6 +84,8 @@ interface ApproachSlice {
 }
 
 export type LocationStore = LocationSlice & ApproachSlice
+
+let nextCopiedApproachId = -1
 
 export const useLocationStore = createWithEqualityFn<LocationStore>()(
   devtools((set, get) => ({
@@ -225,6 +228,36 @@ export const useLocationStore = createWithEqualityFn<LocationStore>()(
         })),
       }
       set({ approaches: [...approaches, newApproach] })
+    },
+
+    copyApproachFromLocation: (approach) => {
+      const { location, approaches } = get()
+      if (!location) return
+
+      const id = nextCopiedApproachId--
+      const draft: ConfigApproach = {
+        ...approach,
+        id,
+        locationId: location.id,
+        index: 0,
+        isNew: true,
+        open: true,
+        protectedPhaseNumber: approach.protectedPhaseNumber ?? 0,
+        detectors: (approach.detectors || []).map((detector) => ({
+          ...detector,
+          id: nextCopiedApproachId--,
+          approachId: id,
+          isNew: true,
+          detectorChannel: 0,
+          dectectorIdentifier: '',
+          detectorComments: [],
+          detectionTypes: detector.detectionTypes || [],
+        })),
+      }
+      delete draft.location
+      draft.detectors.forEach((detector) => delete detector.approach)
+
+      set({ approaches: [draft, ...approaches] })
     },
 
     deleteApproach: (approach) => {

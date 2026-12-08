@@ -9,6 +9,7 @@ import LocationGeneralOptionsEditor from '@/features/locations/components/editLo
 import { useLocationStore } from '@/features/locations/components/editLocation/locationStore'
 import { useUnsavedGuard } from '@/hooks/useUnsavedGuard'
 import { useNotificationStore } from '@/stores/notifications'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { TabContext, TabList, TabPanel } from '@mui/lab'
 import {
   Box,
@@ -25,6 +26,7 @@ import {
   Typography,
 } from '@mui/material'
 import React, { memo, useCallback, useEffect, useState } from 'react'
+import CopyApproachFromLocationDialog from './CopyApproachFromLocationDialog'
 import EditLocationHeader from './EditLocationHeader'
 import WatchdogEditor from './WatchdogEditor'
 
@@ -103,6 +105,7 @@ function ApproachesTab() {
 
   const [showSummary, setShowSummary] = useState(false)
   const [showPedsAre1To1Dialog, setShowPedsAre1To1Dialog] = useState(false)
+  const [showCopyApproachDialog, setShowCopyApproachDialog] = useState(false)
 
   const handleAddApproach = useCallback(() => {
     addApproach()
@@ -199,6 +202,13 @@ function ApproachesTab() {
           <AddButton label="New Approach" onClick={handleAddApproach} />
           <Button
             variant="outlined"
+            startIcon={<ContentCopyIcon />}
+            onClick={() => setShowCopyApproachDialog(true)}
+          >
+            Copy from Location
+          </Button>
+          <Button
+            variant="outlined"
             onClick={() => setShowSummary((prev) => !prev)}
           >
             {showSummary ? 'Hide Summary' : 'Summary'}
@@ -244,6 +254,11 @@ function ApproachesTab() {
             No approaches found
           </Typography>
         </Box>
+      )}
+      {showCopyApproachDialog && (
+        <CopyApproachFromLocationDialog
+          onClose={() => setShowCopyApproachDialog(false)}
+        />
       )}
       <Dialog
         open={showPedsAre1To1Dialog}
