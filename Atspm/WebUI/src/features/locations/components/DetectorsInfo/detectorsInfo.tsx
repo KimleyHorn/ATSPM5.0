@@ -3,7 +3,7 @@ import DetectionTypesCell from '@/features/locations/components/editDetector/Det
 import { hardwareTypeOptions } from '@/features/locations/components/editDetector/HardwareTypeCell'
 import { laneTypeOptions } from '@/features/locations/components/editDetector/LaneTypeCell'
 import { movementTypeOptions } from '@/features/locations/components/editDetector/MovementTypeCell'
-import { LocationExpanded } from '@/features/locations/types'
+import { DetectionType, LocationExpanded } from '@/features/locations/types'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import { Box, SxProps, Theme } from '@mui/material'
@@ -168,6 +168,11 @@ function DetectorsInfo({ location }: DetectorsInfoProps) {
     {
       field: 'detectionTypes',
       headerName: 'Detection Types',
+      valueFormatter: (value: DetectionType[] | null | undefined) =>
+        (value ?? [])
+          .map((type) => type.description?.trim() || type.abbreviation)
+          .filter(Boolean)
+          .join('; '),
       editable: false,
       flex: 1,
       minWidth: 200,
