@@ -229,7 +229,13 @@ const DeviceModal = ({
       onClose={handleClose}
       auditInfo={device}
       title={device ? 'Edit Device' : 'Add New Device'}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={(event) => {
+        // Keep the submit event owned by the dialog form.  Passing the
+        // react-hook-form handler directly can leave the native form submit
+        // path active when the dialog is rendered through a portal.
+        event.preventDefault()
+        void handleSubmit(onSubmit)(event)
+      }}
     >
       <Box
         sx={{
